@@ -1,0 +1,63 @@
+'use client'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { format } from 'date-fns'
+import { useDatasetStore } from '@/lib/store'
+import type { OdsDataset } from '@/lib/ods/types'
+
+const THEME_COLORS: Record<string, string> = {
+  'Energy & Environment':        'bg-green-100 text-green-800',
+  'Finance & Economy':           'bg-blue-100 text-blue-800',
+  'Trade & Industry':            'bg-purple-100 text-purple-800',
+  'Culture, Sports & Tourism':   'bg-yellow-100 text-yellow-800',
+  'Labour & Employment':         'bg-orange-100 text-orange-800',
+  'Transport & Infrastructure':  'bg-cyan-100 text-cyan-800',
+  'Education':                   'bg-indigo-100 text-indigo-800',
+  'Social Development':          'bg-pink-100 text-pink-800',
+  'Population & Demography':     'bg-rose-100 text-rose-800',
+  'Health':                      'bg-red-100 text-red-800',
+  'Public Safety & Justice':     'bg-slate-100 text-slate-800',
+  'Housing & Urban Development': 'bg-amber-100 text-amber-800',
+  'Governance & Transparency':   'bg-teal-100 text-teal-800',
+  'Science & Technology':        'bg-violet-100 text-violet-800',
+  'Agriculture & Food':          'bg-lime-100 text-lime-800',
+}
+
+interface DatasetCardProps {
+  dataset: OdsDataset
+}
+
+export function DatasetCard({ dataset }: DatasetCardProps) {
+  const openDataset = useDatasetStore((s) => s.openDataset)
+  const meta = dataset.metas.default  // Always .default — never dataset.metas.title directly
+
+  const firstTheme = meta.theme?.[0] ?? ''
+  const badgeClass = THEME_COLORS[firstTheme] ?? 'bg-gray-100 text-gray-800'
+
+  const modifiedDate = meta.modified
+    ? format(new Date(meta.modified), 'MMM d, yyyy')
+    : '—'
+
+  return (
+    <Card
+      className="cursor-pointer hover:shadow-md transition-shadow"
+      onClick={() => openDataset(dataset.dataset_id)}
+    >
+      <CardHeader className="pb-2">
+        {firstTheme && (
+          <Badge className={`w-fit text-xs ${badgeClass}`}>{firstTheme}</Badge>
+        )}
+        <h3 className="font-semibold text-sm leading-snug line-clamp-2 mt-1">
+          {meta.title}
+        </h3>
+      </CardHeader>
+      <CardContent className="text-xs text-muted-foreground space-y-1">
+        <p className="truncate">{meta.publisher}</p>
+        <div className="flex justify-between">
+          <span>{meta.records_count?.toLocaleString() ?? '—'} records</span>
+          <span>{modifiedDate}</span>
+        </div>
+      </CardContent>
+    </Card>
+  )
+}
