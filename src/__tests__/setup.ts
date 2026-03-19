@@ -1,6 +1,9 @@
 import '@testing-library/jest-dom'
 import { vi } from 'vitest'
 
+// jsdom does not implement scrollIntoView — mock it globally
+window.HTMLElement.prototype.scrollIntoView = vi.fn()
+
 // Mock next/cache so 'use cache' and cacheLife() don't throw in vitest
 vi.mock('next/cache', () => ({
   cacheLife: vi.fn(),
