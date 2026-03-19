@@ -18,19 +18,24 @@ export default async function Home() {
       <header className="border-b px-6 py-4">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <h1 className="text-xl font-bold shrink-0">Qatar Data Hub</h1>
-          <SearchBar />
+          {/* SearchBar uses nuqs — must be inside Suspense for static prerender */}
+          <Suspense fallback={<div className="w-full max-w-md h-10" />}>
+            <SearchBar />
+          </Suspense>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-6 py-6 flex gap-8">
-        <DatasetFilters themes={themes} publishers={publishers} />
+        {/* DatasetFilters uses nuqs — must be inside Suspense */}
+        <Suspense fallback={<aside className="hidden md:block w-64 shrink-0" />}>
+          <DatasetFilters themes={themes} publishers={publishers} />
+        </Suspense>
 
         <div className="flex-1 min-w-0">
-          {/* Mobile: Filters button sits above chips and grid */}
-          <div className="flex items-center gap-3 mb-4 md:hidden">
-            {/* DatasetFilters renders the Drawer trigger only on mobile */}
-          </div>
-          <ActiveFilterChips />
+          {/* ActiveFilterChips uses nuqs — must be inside Suspense */}
+          <Suspense fallback={null}>
+            <ActiveFilterChips />
+          </Suspense>
           <Suspense fallback={null}>
             <DatasetGrid />
           </Suspense>
