@@ -47,3 +47,4 @@ vi.mock('@ai-sdk/react', () => ({
     status: 'ready' as const,
   })),
 }))
+

@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
   try {
     const ratelimit = await getRateLimiter()
     if (ratelimit) {
-      const ip = req.ip ?? req.headers.get('x-forwarded-for') ?? 'anonymous'
+      const ip = req.headers.get('x-forwarded-for') ?? req.headers.get('x-real-ip') ?? 'anonymous'
       const { success } = await ratelimit.limit(ip)
       if (!success) {
         return new Response('Rate limit exceeded. Please wait before sending another message.', {
@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
     model: anthropicClient(CHAT_MODEL),
     system: buildSystemPrompt(datasetContext),
     messages: modelMessages,
-    maxTokens: 2048,
+    maxOutputTokens: 2048,
   })
 
   return result.toUIMessageStreamResponse()
