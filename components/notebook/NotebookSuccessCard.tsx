@@ -6,9 +6,11 @@ interface NotebookSuccessCardProps {
   notebookTitle: string
   sourceCount: number
   notebookUrl: string
+  onGenerateReport?: () => void
+  reportJobStatus?: 'idle' | 'pending' | 'running' | 'complete' | 'error'
 }
 
-export function NotebookSuccessCard({ notebookTitle, sourceCount, notebookUrl }: NotebookSuccessCardProps) {
+export function NotebookSuccessCard({ notebookTitle, sourceCount, notebookUrl, onGenerateReport, reportJobStatus }: NotebookSuccessCardProps) {
   return (
     <div className="rounded-lg border bg-green-50 p-4 flex flex-col gap-3">
       <div className="flex items-center gap-2">
@@ -24,6 +26,16 @@ export function NotebookSuccessCard({ notebookTitle, sourceCount, notebookUrl }:
           Open in NotebookLM
         </a>
       </Button>
+      {onGenerateReport && (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={onGenerateReport}
+          disabled={reportJobStatus === 'pending' || reportJobStatus === 'running'}
+        >
+          {reportJobStatus === 'running' ? 'Generating...' : 'Generate Report'}
+        </Button>
+      )}
     </div>
   )
 }
