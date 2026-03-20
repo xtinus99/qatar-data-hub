@@ -5,6 +5,7 @@ import { useDatasetStore } from '@/lib/store'
 import { useQuery } from '@tanstack/react-query'
 import { DatasetOverview } from './DatasetOverview'
 import { DatasetRecordTable } from './DatasetRecordTable'
+import { DatasetSummary } from '@/components/ai/DatasetSummary'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { OdsDataset } from '@/lib/ods/types'
 
@@ -35,6 +36,7 @@ export function DatasetSlideOver() {
           <TabsList className="mb-4">
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="records">Records</TabsTrigger>
+            <TabsTrigger value="ai">AI</TabsTrigger>
           </TabsList>
           <TabsContent value="overview">
             {dataset ? <DatasetOverview dataset={dataset} /> : <Skeleton className="h-96 w-full" />}
@@ -46,6 +48,15 @@ export function DatasetSlideOver() {
                 fields={dataset?.fields ?? []}
                 hasRecords={dataset?.has_records ?? false}
               />
+            )}
+          </TabsContent>
+          <TabsContent value="ai">
+            {selectedDatasetId ? (
+              <DatasetSummary datasetId={selectedDatasetId} />
+            ) : (
+              <p className="text-sm text-muted-foreground py-4">
+                Open a dataset to see its AI summary.
+              </p>
             )}
           </TabsContent>
         </Tabs>
