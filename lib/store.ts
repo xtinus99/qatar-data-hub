@@ -2,6 +2,20 @@ import { create } from 'zustand'
 
 const MAX_SELECTED_DATASETS = 5
 
+export interface NlmHealth {
+  status: 'unknown' | 'ok' | 'unavailable' | 'auth_expired'
+  checkedAt: number | null
+}
+
+interface NlmState {
+  nlmHealth: NlmHealth
+  activeNotebookJobId: string | null
+  activeReportJobId: string | null
+  setNlmHealth: (health: NlmHealth) => void
+  setActiveNotebookJobId: (id: string | null) => void
+  setActiveReportJobId: (id: string | null) => void
+}
+
 interface DatasetStore {
   // Phase 1 state — unchanged
   selectedDatasetId: string | null
@@ -20,7 +34,7 @@ interface DatasetStore {
   closeChatPanel: () => void
 }
 
-export const useDatasetStore = create<DatasetStore>((set, get) => ({
+export const useDatasetStore = create<DatasetStore & NlmState>((set, get) => ({
   // Phase 1
   selectedDatasetId: null,
   isSlideOverOpen: false,
@@ -46,4 +60,12 @@ export const useDatasetStore = create<DatasetStore>((set, get) => ({
   isChatPanelOpen: false,
   openChatPanel: () => set({ isChatPanelOpen: true }),
   closeChatPanel: () => set({ isChatPanelOpen: false }),
+
+  // Phase 3 — NotebookLM health and active job tracking
+  nlmHealth: { status: 'unknown', checkedAt: null },
+  activeNotebookJobId: null,
+  activeReportJobId: null,
+  setNlmHealth: (health) => set({ nlmHealth: health }),
+  setActiveNotebookJobId: (id) => set({ activeNotebookJobId: id }),
+  setActiveReportJobId: (id) => set({ activeReportJobId: id }),
 }))
