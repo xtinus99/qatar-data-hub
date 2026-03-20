@@ -5,7 +5,6 @@ import { buildDatasetContextFromResponse } from '@/lib/claude/context'
 import { fetchRecords } from '@/lib/ods/records'
 import { fetchDatasetById } from '@/lib/ods/catalog'
 
-export const runtime = 'nodejs'
 export const maxDuration = 120
 
 export async function POST(req: Request) {

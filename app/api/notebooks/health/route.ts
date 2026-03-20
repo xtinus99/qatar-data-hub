@@ -1,6 +1,5 @@
 import { checkHealth } from '@/lib/nlm/sidecar-client'
 
-export const runtime = 'nodejs'
 export const maxDuration = 10
 
 export async function GET() {

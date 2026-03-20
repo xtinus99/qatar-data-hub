@@ -4,7 +4,6 @@ import { anthropicClient, CHAT_MODEL } from '@/lib/claude/client'
 import { buildSystemPrompt } from '@/lib/claude/context'
 import type { DatasetContext } from '@/lib/claude/context'
 
-export const runtime = 'nodejs'
 export const maxDuration = 120
 
 // Sliding window: keep only the last N message turns to bound token cost.

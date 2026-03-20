@@ -21,11 +21,11 @@ export function NotebookSuccessCard({ notebookTitle, sourceCount, notebookUrl, o
         <Badge variant="outline" className="text-xs">{sourceCount} source{sourceCount !== 1 ? 's' : ''}</Badge>
         <span>added to notebook</span>
       </div>
-      <Button asChild size="sm" className="mt-1">
-        <a href={notebookUrl} target="_blank" rel="noopener noreferrer">
+      <a href={notebookUrl} target="_blank" rel="noopener noreferrer">
+        <Button size="sm" className="mt-1 w-full">
           Open in NotebookLM
-        </a>
-      </Button>
+        </Button>
+      </a>
       {onGenerateReport && (
         <Button
           variant="outline"

@@ -1,6 +1,5 @@
 import { createReport } from '@/lib/nlm/sidecar-client'
 
-export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(

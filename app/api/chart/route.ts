@@ -6,7 +6,6 @@ import type { DatasetContext } from '@/lib/claude/context'
 
 // Non-streaming — chart config must be fully validated before client renders Recharts
 // Using streaming would require partial JSON parsing which causes Recharts crashes (Pitfall 4)
-export const runtime = 'nodejs'
 export const maxDuration = 60
 
 export async function POST(req: Request) {

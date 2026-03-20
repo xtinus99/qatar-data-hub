@@ -33,7 +33,9 @@ export default async function Home() {
       </header>
 
       {/* SelectionBar renders below header when datasets are selected */}
-      <SelectionBar />
+      <Suspense fallback={null}>
+        <SelectionBar />
+      </Suspense>
 
       {/* ResizablePanelGroup fills remaining height */}
       <ResizablePanelGroup orientation="horizontal" className="flex-1">
@@ -62,7 +64,9 @@ export default async function Home() {
 
         {/* Right panel: Chat — default 28%, min 20%, max 50% */}
         <ResizablePanel defaultSize={28} minSize={20} maxSize={50}>
-          <ChatPanel />
+          <Suspense fallback={<div className="h-full flex items-center justify-center text-muted-foreground">Loading chat...</div>}>
+            <ChatPanel />
+          </Suspense>
         </ResizablePanel>
 
       </ResizablePanelGroup>
