@@ -3,26 +3,36 @@ import { useState, useRef, useEffect } from 'react'
 import { useChat } from '@ai-sdk/react'
 import { DefaultChatTransport } from 'ai'
 import { useDatasetStore } from '@/lib/store'
-import { useQuery } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { MessageList } from './MessageList'
 import { ContextBadge } from './ContextBadge'
 import { SuggestedQuestions } from './SuggestedQuestions'
+import { rowLimitForDatasetCount } from '@/lib/claude/sampling'
 import type { OdsDataset } from '@/lib/ods/types'
 import type { DatasetContext } from '@/lib/claude/context'
 
 export function ChatPanel() {
   const [input, setInput] = useState('')
   const bottomRef = useRef<HTMLDivElement>(null)
+  const selectedDatasets = useDatasetStore((s) => s.selectedDatasets)
   const selectedDatasetId = useDatasetStore((s) => s.selectedDatasetId)
 
-  const { data: dataset } = useQuery<OdsDataset>({
-    queryKey: ['dataset', selectedDatasetId],
-    queryFn: () =>
-      fetch(`/api/datasets/${selectedDatasetId}`).then((r) => r.json()),
-    enabled: !!selectedDatasetId,
+  // Use selectedDatasets[] if populated; fall back to selectedDatasetId for single-select compat
+  const idsToLoad = selectedDatasets.length > 0
+    ? selectedDatasets
+    : selectedDatasetId ? [selectedDatasetId] : []
+
+  const datasetResults = useQueries({
+    queries: idsToLoad.map((id) => ({
+      queryKey: ['dataset', id],
+      queryFn: (): Promise<OdsDataset> =>
+        fetch(`/api/datasets/${id}`).then((r) => r.json()),
+      enabled: !!id,
+    })),
   })
+  const datasets = datasetResults.map((r) => r.data).filter(Boolean) as OdsDataset[]
 
   const { messages, sendMessage, status } = useChat({
     transport: new DefaultChatTransport({ api: '/api/chat' }),
@@ -34,23 +44,24 @@ export function ChatPanel() {
   }, [messages])
 
   const buildContext = (): DatasetContext => {
-    if (!dataset || !selectedDatasetId) return { datasets: [] }
+    if (!datasets.length) return { datasets: [] }
+    const rowLimit = rowLimitForDatasetCount(datasets.length)
     return {
-      datasets: [
-        {
-          id: dataset.dataset_id,
-          title: dataset.metas.default.title,
-          description: dataset.metas.default.description,
-          fields: dataset.fields.map((f) => ({
-            name: f.name,
-            label: f.label,
-            type: f.type,
-          })),
-          sampleRecords: [],   // populated server-side via /api/chat route
-          totalRecords: dataset.metas.default.records_count,
-        },
-      ],
+      datasets: datasets.map((ds) => ({
+        id: ds.dataset_id,
+        title: ds.metas.default.title,
+        description: ds.metas.default.description,
+        fields: ds.fields.map((f) => ({
+          name: f.name,
+          label: f.label,
+          type: f.type,
+        })),
+        sampleRecords: [],   // populated server-side via /api/chat route
+        totalRecords: ds.metas.default.records_count,
+      })),
     }
+    // Note: rowLimit used for documentation — /api/chat applies sampling server-side
+    void rowLimit
   }
 
   const handleSend = (text: string) => {
@@ -73,9 +84,9 @@ export function ChatPanel() {
       <MessageList messages={messages} />
 
       {/* Suggested questions (show when no messages yet) */}
-      {messages.length === 0 && dataset && (
+      {messages.length === 0 && datasets.length > 0 && (
         <SuggestedQuestions
-          fields={dataset.fields}
+          fields={datasets[0]!.fields}
           onSelect={(q) => handleSend(q)}
         />
       )}
@@ -95,7 +106,7 @@ export function ChatPanel() {
                 handleSend(input)
               }
             }}
-            placeholder="Ask a question about this dataset..."
+            placeholder="Ask about selected dataset(s)..."
             disabled={isStreaming}
             className="flex-1 text-sm"
           />

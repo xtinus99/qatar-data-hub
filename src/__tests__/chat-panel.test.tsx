@@ -31,7 +31,7 @@ describe('ChatPanel component (AI-02)', () => {
     const { getByPlaceholderText, getByRole } = render(<ChatPanel />, {
       wrapper: createWrapper(),
     })
-    expect(getByPlaceholderText('Ask a question about this dataset...')).toBeTruthy()
+    expect(getByPlaceholderText('Ask about selected dataset(s)...')).toBeTruthy()
     expect(getByRole('button', { name: /send/i })).toBeTruthy()
   })
 

@@ -6,6 +6,7 @@ import { ActiveFilterChips } from '@/components/dataset/ActiveFilterChips'
 import { DatasetSlideOver } from '@/components/dataset/DatasetSlideOver'
 import { SearchBar } from '@/components/dataset/SearchBar'
 import { ChatPanel } from '@/components/ai/ChatPanel'
+import { SelectionBar } from '@/components/layout/SelectionBar'
 import {
   ResizablePanelGroup,
   ResizablePanel,
@@ -30,6 +31,9 @@ export default async function Home() {
           </Suspense>
         </div>
       </header>
+
+      {/* SelectionBar renders below header when datasets are selected */}
+      <SelectionBar />
 
       {/* ResizablePanelGroup fills remaining height */}
       <ResizablePanelGroup orientation="horizontal" className="flex-1">
