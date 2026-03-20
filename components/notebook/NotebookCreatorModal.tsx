@@ -1,5 +1,6 @@
 'use client'
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -8,10 +9,12 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@/components/ui/dialog'
-import { useNotebookJob } from '@/hooks/useNotebookJob'
+import { useNotebookJob, useReportJob } from '@/hooks/useNotebookJob'
 import { useDatasetStore } from '@/lib/store'
+import { formatDatasetAsSource } from '@/lib/nlm/format-source'
 import { NotebookStatusBadge } from './NotebookStatusBadge'
 import { NotebookSuccessCard } from './NotebookSuccessCard'
+import { ReportModal } from './ReportModal'
 
 type WizardState = 'idle' | 'confirm' | 'creating' | 'success' | 'error'
 
@@ -23,10 +26,22 @@ interface NotebookCreatorModalProps {
 export function NotebookCreatorModal({ selectedDatasets, nlmUnavailable }: NotebookCreatorModalProps) {
   const [wizardState, setWizardState] = useState<WizardState>('idle')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [reportModalOpen, setReportModalOpen] = useState(false)
 
-  const { activeNotebookJobId, setActiveNotebookJobId } = useDatasetStore()
+  const { activeNotebookJobId, setActiveNotebookJobId, activeReportJobId, setActiveReportJobId } = useDatasetStore()
   const jobQuery = useNotebookJob(activeNotebookJobId)
   const job = jobQuery.data
+
+  const reportJobQuery = useReportJob(job?.notebook_id ?? null, activeReportJobId)
+
+  const { data: reportDownload } = useQuery({
+    queryKey: ['report-download', job?.notebook_id, activeReportJobId],
+    queryFn: async () => {
+      const res = await fetch(`/api/notebooks/${job?.notebook_id}/report/download?job_id=${activeReportJobId}`)
+      return res.json() as Promise<{ markdown: string }>
+    },
+    enabled: !!job?.notebook_id && !!activeReportJobId && reportJobQuery.data?.status === 'complete',
+  })
 
   // Transition to success/error when job completes
   if (wizardState === 'creating' && job) {
@@ -41,12 +56,36 @@ export function NotebookCreatorModal({ selectedDatasets, nlmUnavailable }: Noteb
     setWizardState('creating')
     try {
       const notebookTitle = `Qatar Datasets — ${new Date().toLocaleDateString()}`
+
+      // Fetch dataset details for each selected dataset in parallel
+      const datasetDetails = await Promise.all(
+        selectedDatasets.map(async (id) => {
+          const res = await fetch(`/api/datasets/${id}`)
+          if (!res.ok) return null
+          return res.json()
+        })
+      )
+
+      // Format each dataset as a source text (capped at 10KB by formatDatasetAsSource)
+      const dataset_texts = datasetDetails
+        .filter(Boolean)
+        .map((dataset) => ({
+          id: dataset.dataset_id ?? dataset.datasetid ?? dataset.id ?? 'unknown',
+          title: dataset.metas?.default?.title ?? dataset.title ?? 'Dataset',
+          text: formatDatasetAsSource({
+            title: dataset.metas?.default?.title ?? dataset.title ?? 'Dataset',
+            description: dataset.metas?.default?.description ?? '',
+            fields: dataset.fields ?? [],
+            records: dataset.records ?? [],
+          }),
+        }))
+
       const res = await fetch('/api/notebooks', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           dataset_ids: selectedDatasets,
-          dataset_texts: [],  // Plan 05 wires actual content here
+          dataset_texts,
           notebook_title: notebookTitle,
         }),
       })
@@ -72,6 +111,7 @@ export function NotebookCreatorModal({ selectedDatasets, nlmUnavailable }: Noteb
     setWizardState('idle')
     setErrorMessage(null)
     setActiveNotebookJobId(null)
+    setActiveReportJobId(null)
   }
 
   const isOpen = wizardState !== 'idle'
@@ -119,11 +159,29 @@ export function NotebookCreatorModal({ selectedDatasets, nlmUnavailable }: Noteb
           )}
 
           {wizardState === 'success' && job?.status === 'complete' && (
-            <NotebookSuccessCard
-              notebookTitle={job.notebook_title ?? 'Qatar Notebook'}
-              sourceCount={job.source_count}
-              notebookUrl={job.notebook_url ?? 'https://notebooklm.google.com'}
-            />
+            <>
+              <NotebookSuccessCard
+                notebookTitle={job.notebook_title ?? 'Qatar Notebook'}
+                sourceCount={job.source_count}
+                notebookUrl={job.notebook_url ?? 'https://notebooklm.google.com'}
+                onGenerateReport={async () => {
+                  const res = await fetch(`/api/notebooks/${job.notebook_id}/report`, { method: 'POST' })
+                  const data = await res.json()
+                  if (data.job_id) {
+                    setActiveReportJobId(data.job_id)
+                    setReportModalOpen(true)
+                  }
+                }}
+                reportJobStatus={reportJobQuery.data?.status ?? 'idle'}
+              />
+              <ReportModal
+                open={reportModalOpen}
+                onClose={() => setReportModalOpen(false)}
+                notebookId={job.notebook_id ?? ''}
+                reportMarkdown={reportDownload?.markdown ?? null}
+                status={reportJobQuery.data?.status ?? 'idle'}
+              />
+            </>
           )}
 
           {wizardState === 'error' && (
